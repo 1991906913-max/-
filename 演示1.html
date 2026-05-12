@@ -1,0 +1,649 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=2.0, user-scalable=yes">
+    <title>DNA复制过程动画 · 完整类型演示</title>
+    <style>
+        :root {
+            --bg: #f5f0eb;
+            --panel-bg: #ffffff;
+            --text: #2c2416;
+            --accent: #b8602a;
+            --accent-light: #d4854a;
+            --border: #e0d8cc;
+            --shadow: 0 2px 12px rgba(0,0,0,0.07);
+            --shadow-lg: 0 8px 32px rgba(0,0,0,0.10);
+            --radius: 14px;
+            --radius-sm: 8px;
+            --font: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+            --transition: 0.25s ease;
+        }
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{
+            font-family:var(--font);
+            background:linear-gradient(160deg,#f8f5f0,#efe8db,#f3ede4,#faf7f2);
+            min-height:100vh;color:var(--text);
+            display:flex;justify-content:center;align-items:flex-start;padding:20px;
+        }
+        .main-container{display:flex;gap:20px;max-width:1350px;width:100%;flex-wrap:wrap;align-items:flex-start;}
+        .control-panel{
+            background:var(--panel-bg);border-radius:var(--radius);box-shadow:var(--shadow-lg);
+            padding:24px 20px;width:310px;flex-shrink:0;border:1px solid var(--border);
+            position:sticky;top:20px;z-index:10;
+        }
+        .control-panel h2{font-size:1.3rem;font-weight:700;margin-bottom:4px;color:#3d2b14;}
+        .subtitle{font-size:0.8rem;color:#6b5c45;margin-bottom:18px;}
+        .control-group{margin-bottom:18px;}
+        .control-group label{display:block;font-weight:600;font-size:0.85rem;margin-bottom:7px;color:#4a3f32;}
+        .btn-row{display:flex;gap:6px;flex-wrap:wrap;}
+        .btn-mode{
+            flex:1;min-width:75px;padding:10px 8px;border:2px solid #d5cbc0;border-radius:var(--radius-sm);
+            background:#faf8f5;cursor:pointer;font-size:0.8rem;font-weight:600;color:#5c4e3a;
+            transition:var(--transition);text-align:center;white-space:nowrap;
+        }
+        .btn-mode:hover{border-color:#c4a882;background:#fdf5eb;color:#3d2b14;}
+        .btn-mode.active{border-color:var(--accent);background:#fef7f0;color:var(--accent);box-shadow:0 0 0 3px rgba(184,96,42,0.1);font-weight:700;}
+        .gen-input-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+        .gen-input-row input[type="number"]{
+            width:70px;padding:8px 10px;border:2px solid #d5cbc0;border-radius:var(--radius-sm);
+            font-family:var(--font);font-size:0.9rem;font-weight:600;text-align:center;background:#faf8f5;color:#3d2b14;
+        }
+        .btn-step{
+            background:var(--accent);color:#fff;border:none;border-radius:50%;width:38px;height:38px;
+            font-size:1.2rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;
+            transition:var(--transition);box-shadow:0 3px 12px rgba(184,96,42,0.2);
+        }
+        .btn-step:hover{background:var(--accent-light);transform:scale(1.06);}
+        .gen-label-badge{
+            display:inline-block;padding:6px 14px;border-radius:20px;font-weight:700;font-size:0.85rem;
+            background:#fdf5eb;color:var(--accent);border:2px solid var(--accent);
+        }
+        .speed-row{display:flex;gap:8px;align-items:center;}
+        .speed-row select{
+            flex:1;padding:9px 12px;border-radius:var(--radius-sm);border:2px solid #d5cbc0;
+            background:#faf8f5;font-family:var(--font);font-size:0.85rem;cursor:pointer;color:#3d2b14;font-weight:500;
+        }
+        .btn-action{
+            width:100%;padding:11px 16px;border-radius:var(--radius-sm);border:none;cursor:pointer;
+            font-weight:700;font-size:0.9rem;letter-spacing:0.03em;transition:var(--transition);margin-top:4px;
+        }
+        .btn-play{background:var(--accent);color:#fff;box-shadow:0 3px 12px rgba(184,96,42,0.25);}
+        .btn-play:hover{background:#c96e32;transform:translateY(-1px);}
+        .btn-reset{background:#fff;color:var(--accent);border:2px solid var(--accent);}
+        .btn-reset:hover{background:#fef7f0;}
+        .mode-indicator{
+            display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:var(--radius-sm);
+            background:#fdf8f3;border:1px solid #e8dac8;margin-top:8px;font-size:0.8rem;color:#6b5c45;
+        }
+        .mode-dot{width:10px;height:10px;border-radius:50%;}
+        .mode-dot.semi{background:#b8602a;}
+        .mode-dot.conservative{background:#3a6b8c;}
+        .mode-dot.dispersive{background:#7b5ea7;}
+        .display-area{flex:1;min-width:500px;display:flex;flex-direction:column;gap:18px;}
+        .canvas-card{
+            background:var(--panel-bg);border-radius:var(--radius);box-shadow:var(--shadow-lg);
+            padding:16px;border:1px solid var(--border);transition:transform var(--transition),opacity var(--transition);
+        }
+        .canvas-card.switching{transform:scale(0.99);opacity:0.9;}
+        .canvas-card h3{font-size:0.95rem;font-weight:700;margin-bottom:8px;color:#3d2b14;display:flex;align-items:center;gap:8px;}
+        canvas{display:block;width:100%;border-radius:6px;background:#fdfcf9;}
+        #dnaCanvas{height:340px;}
+        #tubeCanvas{height:400px;}
+        .legend-row{display:flex;gap:16px;flex-wrap:wrap;margin-top:6px;font-size:0.78rem;color:#5c4e3a;}
+        .legend-item{display:flex;align-items:center;gap:6px;}
+        .legend-swatch{width:22px;height:8px;border-radius:4px;}
+        .legend-swatch.heavy{background:#8b1a1a;}
+        .legend-swatch.light{background:#4a90c4;}
+        .legend-swatch.hybrid{background:linear-gradient(90deg,#8b1a1a 0%,#8b1a1a 40%,#4a90c4 40%,#4a90c4 60%,#8b1a1a 60%,#8b1a1a 100%);}
+
+        @media(max-width:900px){
+            .main-container{flex-direction:column;}
+            .control-panel{width:100%;position:relative;}
+            #dnaCanvas{height:260px;}#tubeCanvas{height:300px;}
+        }
+        @media(max-width:600px){
+            body{padding:8px;}
+            #dnaCanvas{height:220px;}#tubeCanvas{height:260px;}
+        }
+        @keyframes subtlePulse{0%,100%{opacity:1;}50%{opacity:0.7;}}
+        .anim-indicator{
+            animation:subtlePulse 1.2s infinite;color:var(--accent);font-weight:700;
+            font-size:0.78rem;display:inline-flex;align-items:center;gap:5px;
+        }
+    </style>
+</head>
+<body>
+<div class="main-container">
+    <aside class="control-panel">
+        <h2>🧬 DNA复制演示</h2>
+        <p class="subtitle">Meselson‑Stahl 推理 · 完整类型演示</p>
+        <div class="control-group">
+            <label>📌 复制方式</label>
+            <div class="btn-row" id="modeButtons">
+                <button class="btn-mode active" data-mode="semi">半保留复制</button>
+                <button class="btn-mode" data-mode="conservative">全保留复制</button>
+                <button class="btn-mode" data-mode="dispersive">弥散复制</button>
+            </div>
+            <div class="mode-indicator" id="modeIndicator"><span class="mode-dot semi"></span> 当前：<strong>半保留复制</strong></div>
+        </div>
+        <div class="control-group">
+            <label>🧭 代数 (0=亲代, 1=F₁, ... N)</label>
+            <div class="gen-input-row">
+                <button class="btn-step" id="btnDecGen">−</button>
+                <input type="number" id="genInput" value="0" min="0" max="12" step="1">
+                <button class="btn-step" id="btnIncGen">+</button>
+            </div>
+            <div style="text-align:center;margin-top:6px;"><span class="gen-label-badge" id="genBadge">亲代 (P)</span></div>
+        </div>
+        <div class="control-group">
+            <label>📊 最大显示代数</label>
+            <input type="range" id="maxGenSlider" min="2" max="8" value="5" step="1" style="width:100%;">
+            <div style="display:flex;justify-content:space-between;font-size:0.75rem;color:#6b5c45;"><span>2代</span><span>5代</span><span>8代</span></div>
+        </div>
+        <div class="control-group">
+            <label>⏱ 动画速度</label>
+            <div class="speed-row">
+                <select id="speedSelect">
+                    <option value="slow">慢速</option>
+                    <option value="normal" selected>正常</option>
+                    <option value="fast">快速</option>
+                </select>
+            </div>
+        </div>
+        <button class="btn-action btn-play" id="btnReplicate">🧪 复制到下一代</button>
+        <button class="btn-action btn-play" id="btnPlay" style="margin-top:6px;">▶ 连续播放</button>
+        <button class="btn-action btn-reset" id="btnReset" style="margin-top:6px;">↻ 重置</button>
+        <div style="text-align:center;margin-top:8px;min-height:22px;" id="animStatus"></div>
+        <div style="margin-top:12px;font-size:0.7rem;color:#8c7b65;text-align:center;">⌨ ← → 代数 | 空格 复制 | 1/2/3 模式</div>
+    </aside>
+    <section class="display-area">
+        <div class="canvas-card" id="dnaCard">
+            <h3><span style="background:#b8602a;width:8px;height:8px;border-radius:50%;display:inline-block;"></span> DNA复制图解</h3>
+            <canvas id="dnaCanvas"></canvas>
+            <div class="legend-row">
+                <span class="legend-item"><span class="legend-swatch heavy"></span> ¹⁵N重链</span>
+                <span class="legend-item"><span class="legend-swatch light"></span> ¹⁴N轻链</span>
+                <span class="legend-item"><span class="legend-swatch hybrid"></span> 弥散混合链</span>
+            </div>
+        </div>
+        <div class="canvas-card" id="tubeCard">
+            <h3><span style="background:#3a6b8c;width:8px;height:8px;border-radius:50%;"></span> 密度梯度离心预测</h3>
+            <canvas id="tubeCanvas"></canvas>
+            <div class="legend-row">
+                <span>🟤 重密度</span><span>🟠 中密度</span><span>🔵 轻密度</span><span>🟣 弥散带</span>
+            </div>
+        </div>
+    </section>
+</div>
+
+<script>
+(() => {
+    const dnaCanvas = document.getElementById('dnaCanvas');
+    const tubeCanvas = document.getElementById('tubeCanvas');
+    const dnaCtx = dnaCanvas.getContext('2d');
+    const tubeCtx = tubeCanvas.getContext('2d');
+    const modeButtons = document.querySelectorAll('.btn-mode');
+    const genInput = document.getElementById('genInput');
+    const genBadge = document.getElementById('genBadge');
+    const maxGenSlider = document.getElementById('maxGenSlider');
+    const speedSelect = document.getElementById('speedSelect');
+    const btnPlay = document.getElementById('btnPlay');
+    const btnReplicate = document.getElementById('btnReplicate');
+    const btnReset = document.getElementById('btnReset');
+    const animStatus = document.getElementById('animStatus');
+    const modeIndicator = document.getElementById('modeIndicator');
+    const btnDecGen = document.getElementById('btnDecGen');
+    const btnIncGen = document.getElementById('btnIncGen');
+    const dnaCard = document.getElementById('dnaCard');
+    const tubeCard = document.getElementById('tubeCard');
+
+    let currentMode = 'semi';
+    let currentGen = 0;
+    let maxDisplayGen = 5;
+    let isAnimating = false;
+    let animationId = null;
+    let newStrandAlpha = 1;
+    let fadeAnimFrame = null;
+    let replicateAnim = null;
+
+    const genLabels = n => n === 0 ? '亲代 (P)' : `第${n}代 (F${n})`;
+    const animDurationMap = { slow: 1800, normal: 1200, fast: 600 };
+
+    const COLOR_HEAVY = '#8b1a1a';
+    const COLOR_LIGHT = '#4a90c4';
+    const BAND_HEAVY = '#6b1010';
+    const BAND_MID = '#c47830';
+    const BAND_LIGHT = '#3a78a8';
+    const BAND_DISPERSIVE = '#8b5ea0';
+    const BAND_DISPERSIVE_LIGHT = '#a080b8';
+
+    function resize() {
+        const dpr = Math.min(devicePixelRatio || 1, 2);
+        const dnaW = dnaCanvas.parentElement.clientWidth - 32;
+        dnaCanvas.width = dnaW * dpr;
+        dnaCanvas.height = 340 * dpr;
+        dnaCanvas.style.width = dnaW + 'px';
+        dnaCtx.setTransform(1,0,0,1,0,0);
+        dnaCtx.scale(dpr, dpr);
+        const tubeW = tubeCanvas.parentElement.clientWidth - 32;
+        tubeCanvas.width = tubeW * dpr;
+        tubeCanvas.height = 400 * dpr;
+        tubeCanvas.style.width = tubeW + 'px';
+        tubeCtx.setTransform(1,0,0,1,0,0);
+        tubeCtx.scale(dpr, dpr);
+    }
+
+    function getDnaW() { return parseFloat(dnaCanvas.style.width) || 600; }
+    function getDnaH() { return parseFloat(dnaCanvas.style.height) || 340; }
+    function getTubeW() { return parseFloat(tubeCanvas.style.width) || 500; }
+    function getTubeH() { return parseFloat(tubeCanvas.style.height) || 400; }
+
+    function drawStrand(ctx, x, y, len, color, thick = 7, alpha = 1) {
+        ctx.save(); ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = thick; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x+len, y); ctx.stroke(); ctx.restore();
+    }
+
+    function drawDispersiveStrand(ctx, x, y, len, thick = 7, alpha = 1) {
+        const seg = 14, n = Math.floor(len/seg);
+        ctx.save(); ctx.globalAlpha = alpha; ctx.lineWidth = thick; ctx.lineCap = 'butt';
+        for(let i=0;i<n;i++){
+            ctx.strokeStyle = i%2===0 ? COLOR_HEAVY : COLOR_LIGHT;
+            ctx.beginPath(); ctx.moveTo(x+i*seg, y); ctx.lineTo(x+(i+1)*seg, y); ctx.stroke();
+        }
+        const rem = x + n*seg;
+        if(rem < x+len){ ctx.strokeStyle = n%2===0?COLOR_HEAVY:COLOR_LIGHT; ctx.beginPath(); ctx.moveTo(rem,y); ctx.lineTo(x+len,y); ctx.stroke(); }
+        ctx.restore();
+    }
+
+    function drawMolecule(ctx, x, y, w, topColor, bottomColor, label, topDisp=false, bottomDisp=false, topAlpha=1, bottomAlpha=1) {
+        const thick=7, gap=22;
+        if(topDisp) drawDispersiveStrand(ctx,x,y,w,thick,topAlpha);
+        else drawStrand(ctx,x,y,w,topColor,thick,topAlpha);
+        if(bottomDisp) drawDispersiveStrand(ctx,x,y+gap,w,thick,bottomAlpha);
+        else drawStrand(ctx,x,y+gap,w,bottomColor,thick,bottomAlpha);
+        if(!topDisp && !bottomDisp){
+            ctx.save(); ctx.strokeStyle='rgba(160,140,120,0.4)'; ctx.lineWidth=1; ctx.setLineDash([3,5]);
+            const steps = Math.floor(w/28);
+            for(let i=1;i<=steps;i++){ const cx = x + (w/(steps+1))*i; ctx.beginPath(); ctx.moveTo(cx,y); ctx.lineTo(cx,y+gap); ctx.stroke(); }
+            ctx.setLineDash([]); ctx.restore();
+        }
+        if(label){ ctx.fillStyle='#3d2b14'; ctx.font='bold 10px "PingFang SC","Microsoft YaHei",sans-serif'; ctx.textAlign='center'; ctx.fillText(label, x+w/2, y+gap+thick+14); }
+    }
+
+    function drawStaticDna() {
+        const W = getDnaW(), H = getDnaH();
+        const ctx = dnaCtx;
+        ctx.clearRect(0,0,W,H); ctx.fillStyle='#fdfcf9'; ctx.fillRect(0,0,W,H);
+        const modeNames = {semi:'半保留复制',conservative:'全保留复制',dispersive:'弥散复制'};
+        ctx.fillStyle='#3d2b14'; ctx.font='bold 13px "PingFang SC","Microsoft YaHei",sans-serif'; ctx.textAlign='left';
+        ctx.fillText(`${modeNames[currentMode]} — ${genLabels(currentGen)}`,16,24);
+        if(currentGen===0){
+            const mw=Math.min(W*0.4,240); const cx=W/2, cy=H/2-11;
+            drawMolecule(ctx,cx-mw/2,cy,mw,COLOR_HEAVY,COLOR_HEAVY,'亲代 DNA (¹⁵N/¹⁵N)'); return;
+        }
+        const gen=currentGen, total=Math.pow(2,gen);
+        const showDetail=gen<=maxDisplayGen&&gen<=4;
+        const maxVis=Math.min(total,showDetail?total:6);
+        const cols=Math.min(maxVis,4), rows=Math.ceil(maxVis/cols);
+        const molW=Math.min((W-40)/cols-12,160), molH=68, startY=60, gapX=14,gapY=14;
+        let types=[];
+        if(currentMode==='semi'){
+            const hybridCount = 2;
+            const lightCount = total - hybridCount;
+            if(hybridCount>0) types.push({count:hybridCount,top:COLOR_HEAVY,bottom:COLOR_LIGHT,td:false,bd:false,label:'杂合'});
+            if(lightCount>0) types.push({count:lightCount,top:COLOR_LIGHT,bottom:COLOR_LIGHT,td:false,bd:false,label:'轻链'});
+        }else if(currentMode==='conservative'){
+            types.push({count:1,top:COLOR_HEAVY,bottom:COLOR_HEAVY,td:false,bd:false,label:'重链'});
+            const lc=total-1; if(lc>0) types.push({count:lc,top:COLOR_LIGHT,bottom:COLOR_LIGHT,td:false,bd:false,label:'轻链'});
+        }else if(currentMode==='dispersive'){
+            types.push({count:total,top:COLOR_HEAVY,bottom:COLOR_LIGHT,td:true,bd:true,label:'弥散'});
+        }
+        let displayList=[];
+        for(let t of types){ for(let i=0;i<t.count;i++){ displayList.push({...t,idx:i}); if(displayList.length>=maxVis) break; } if(displayList.length>=maxVis) break; }
+        for(let i=0;i<displayList.length;i++){
+            const col=i%cols, row=Math.floor(i/cols);
+            const totalCols=Math.min(displayList.length,cols);
+            const gridW=totalCols*(molW+gapX)-gapX;
+            const startX=(W-gridW)/2;
+            const x=startX+col*(molW+gapX), y=startY+row*(molH+gapY);
+            const mol=displayList[i];
+            const label=`${mol.label}${displayList.length>1?' '+(mol.idx+1):''}`;
+            let ta=1,ba=1;
+            if(mol.td||mol.bd){ ta=newStrandAlpha; ba=newStrandAlpha; }
+            else{ if(mol.top===COLOR_LIGHT) ta=newStrandAlpha; if(mol.bottom===COLOR_LIGHT) ba=newStrandAlpha; }
+            drawMolecule(ctx,x,y,molW,mol.top,mol.bottom,label,mol.td,mol.bd,ta,ba);
+        }
+        if(displayList.length<total){
+            ctx.fillStyle='#8c7b65'; ctx.font='italic 11px "PingFang SC","Microsoft YaHei",sans-serif'; ctx.textAlign='center';
+            ctx.fillText(`… 共 ${total} 个分子` ,W/2,H-16);
+        }
+    }
+
+    function drawTube() {
+        const W=getTubeW(),H=getTubeH(); const ctx=tubeCtx;
+        ctx.clearRect(0,0,W,H); ctx.fillStyle='#fdfcf9'; ctx.fillRect(0,0,W,H);
+        const tw=Math.min(W*0.3,100), th=Math.min(H*0.72,300), top=60, cx=W/2;
+        const gen=currentGen, total=Math.pow(2,gen);
+        function tube(centerX,topY,w,h,bands){
+            const left=centerX-w/2, bottom=topY+h, r=14;
+            ctx.save();
+            const grad=ctx.createLinearGradient(left,0,left+w,0);
+            grad.addColorStop(0,'rgba(210,220,230,0.35)'); grad.addColorStop(0.5,'rgba(255,255,255,0.05)'); grad.addColorStop(1,'rgba(200,210,220,0.35)');
+            ctx.fillStyle=grad; ctx.strokeStyle='rgba(140,150,165,0.6)'; ctx.lineWidth=2.5;
+            ctx.beginPath(); ctx.moveTo(left,topY); ctx.lineTo(left,bottom-r); ctx.quadraticCurveTo(left,bottom,left+w/2,bottom);
+            ctx.quadraticCurveTo(left+w,bottom,left+w,bottom-r); ctx.lineTo(left+w,topY); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle='rgba(180,190,200,0.3)'; ctx.beginPath(); ctx.ellipse(centerX,topY,w/2,6,0,0,Math.PI*2); ctx.fill(); ctx.stroke();
+            const it=topY+8, ib=bottom-r-6, ih=ib-it;
+            bands.forEach(b=>{
+                const by=it+b.yFrac*ih, bh=b.heightFrac*ih, bt=by-bh/2;
+                ctx.fillStyle=b.color; ctx.fillRect(left+6,bt,w-12,bh);
+                ctx.strokeStyle='rgba(0,0,0,0.2)'; ctx.lineWidth=1; ctx.strokeRect(left+6,bt,w-12,bh);
+                if(b.label){ ctx.fillStyle='#2c2416'; ctx.font='bold 9px "PingFang SC","Microsoft YaHei",sans-serif'; ctx.textAlign='center'; ctx.fillText(b.label,centerX,bt-8); }
+            });
+            ctx.restore();
+        }
+        let bands=[];
+        if(gen===0){
+            bands=[{yFrac:0.88,heightFrac:0.18,color:BAND_HEAVY,label:'重带 (100%)'}];
+        }else if(currentMode==='semi'){
+            const hybridFrac = 2 / total;
+            const lightFrac = 1 - hybridFrac;
+            bands.push({yFrac:0.48,heightFrac:hybridFrac*0.4,color:BAND_MID,label:`中带 (${(hybridFrac*100).toFixed(1)}%)`});
+            if(lightFrac>0.001) bands.push({yFrac:0.14,heightFrac:lightFrac*0.4,color:BAND_LIGHT,label:`轻带 (${(lightFrac*100).toFixed(1)}%)`});
+        }else if(currentMode==='conservative'){
+            const heavyFrac = 1 / total;
+            const lightFrac = 1 - heavyFrac;
+            bands.push({yFrac:0.88,heightFrac:heavyFrac*0.4,color:BAND_HEAVY,label:`重带 (${(heavyFrac*100).toFixed(1)}%)`});
+            bands.push({yFrac:0.14,heightFrac:lightFrac*0.4,color:BAND_LIGHT,label:`轻带 (${(lightFrac*100).toFixed(1)}%)`});
+        }else if(currentMode==='dispersive'){
+            const yPos = Math.max(0.1, 0.46 - gen * 0.06);
+            bands.push({yFrac:yPos,heightFrac:0.15,color:gen<=1?BAND_DISPERSIVE:BAND_DISPERSIVE_LIGHT,label:'弥散带'});
+        }
+        tube(cx,top,tw,th,bands);
+        ctx.fillStyle='#3d2b14'; ctx.font='bold 12px "PingFang SC","Microsoft YaHei",sans-serif'; ctx.textAlign='center';
+        ctx.fillText(genLabels(gen)+' 密度分布',cx,top+th+20);
+    }
+
+    function drawAll() { drawStaticDna(); drawTube(); }
+
+    function startFadeIn(duration=400) {
+        if(fadeAnimFrame) cancelAnimationFrame(fadeAnimFrame);
+        newStrandAlpha=0; const startTime=performance.now();
+        function step(now){
+            const p=Math.min(1,(now-startTime)/duration);
+            newStrandAlpha=p; drawAll();
+            if(p<1) fadeAnimFrame=requestAnimationFrame(step);
+            else { fadeAnimFrame=null; newStrandAlpha=1; }
+        }
+        fadeAnimFrame=requestAnimationFrame(step);
+    }
+    function stopFade() { if(fadeAnimFrame){ cancelAnimationFrame(fadeAnimFrame); fadeAnimFrame=null; } newStrandAlpha=1; }
+
+    function getAvailableMoleculeTypes() {
+        if (currentGen === 0) return [{ type: 'heavy', top: COLOR_HEAVY, bottom: COLOR_HEAVY, label: '纯重 (¹⁵N/¹⁵N)' }];
+        if (currentMode === 'semi') {
+            const types = [];
+            types.push({ type: 'hybrid', top: COLOR_HEAVY, bottom: COLOR_LIGHT, label: '杂合 (¹⁵N/¹⁴N)' });
+            if (currentGen >= 2) types.push({ type: 'light', top: COLOR_LIGHT, bottom: COLOR_LIGHT, label: '纯轻 (¹⁴N/¹⁴N)' });
+            return types;
+        }
+        if (currentMode === 'conservative') {
+            const types = [];
+            types.push({ type: 'heavy', top: COLOR_HEAVY, bottom: COLOR_HEAVY, label: '纯重 (¹⁵N/¹⁵N)' });
+            if (currentGen >= 1) types.push({ type: 'light', top: COLOR_LIGHT, bottom: COLOR_LIGHT, label: '纯轻 (¹⁴N/¹⁴N)' });
+            return types;
+        }
+        if (currentMode === 'dispersive') {
+            return [{ type: 'dispersive', top: COLOR_HEAVY, bottom: COLOR_LIGHT, label: '弥散混合' }];
+        }
+        return [];
+    }
+
+    class ReplicationAnim {
+        constructor(mode, gen, duration, molTypes, onComplete) {
+            this.mode = mode;
+            this.gen = gen;
+            this.duration = duration;
+            this.molTypes = molTypes; // 数组，依次播放
+            this.currentIndex = 0;
+            this.onComplete = onComplete;
+            this.startTime = null;
+            this.progress = 0;
+            this.raf = null;
+            this.flip = Math.random() > 0.5;
+            this.updateAnchor();
+        }
+        updateAnchor() {
+            const W = getDnaW(), H = getDnaH();
+            const mw = currentGen === 0 ? Math.min(W*0.4, 240) : Math.min((W-40)/Math.min(Math.min(Math.pow(2,currentGen), currentGen<=maxDisplayGen?Math.pow(2,currentGen):6),4)-12, 160);
+            const cx = W/2, baseY = currentGen === 0 ? H/2-11 : 60;
+            this.anchor = { x: cx - mw/2, y: baseY, w: mw };
+        }
+        start() { this.startTime = performance.now(); this.raf = requestAnimationFrame(this.step.bind(this)); }
+        stop() { if(this.raf) cancelAnimationFrame(this.raf); this.raf = null; }
+        step(now) {
+            if(!this.startTime) this.startTime = now;
+            const elapsed = now - this.startTime;
+            this.progress = Math.min(1, elapsed / this.duration);
+            this.drawFrame();
+            if(this.progress < 1) {
+                this.raf = requestAnimationFrame(this.step.bind(this));
+            } else {
+                this.currentIndex++;
+                if(this.currentIndex < this.molTypes.length) {
+                    // 还有下一个类型
+                    this.startTime = performance.now();
+                    this.progress = 0;
+                    this.flip = Math.random() > 0.5;
+                    this.updateAnchor();
+                    this.raf = requestAnimationFrame(this.step.bind(this));
+                } else {
+                    this.stop();
+                    if(this.onComplete) this.onComplete();
+                }
+            }
+        }
+        drawFrame() {
+            const W = getDnaW(), H = getDnaH();
+            const ctx = dnaCtx;
+            ctx.clearRect(0,0,W,H);
+            ctx.fillStyle='#fdfcf9'; ctx.fillRect(0,0,W,H);
+            const modeNames = {semi:'半保留', conservative:'全保留', dispersive:'弥散'};
+            ctx.fillStyle='#3d2b14';
+            ctx.font='bold 13px "PingFang SC","Microsoft YaHei",sans-serif';
+            ctx.textAlign='left';
+            const currentMol = this.molTypes[this.currentIndex];
+            ctx.fillText(`复制动画: ${modeNames[this.mode]} (${genLabels(this.gen)} → ${genLabels(this.gen+1)}) 亲代: ${currentMol.label} [${this.currentIndex+1}/${this.molTypes.length}]`, 16, 24);
+
+            const p = this.progress;
+            const thick = 7, gap = 22;
+            const anchor = this.anchor;
+            const molW = anchor.w;
+            const cx = anchor.x + molW/2;
+            const dir = this.flip ? -1 : 1;
+            const type = currentMol.type;
+
+            if (this.mode === 'semi') {
+                const unzip = p;
+                const sep = unzip * 20;
+                let topTemplateColor, bottomTemplateColor;
+                if (type === 'heavy') { topTemplateColor = bottomTemplateColor = COLOR_HEAVY; }
+                else if (type === 'hybrid') { topTemplateColor = COLOR_HEAVY; bottomTemplateColor = COLOR_LIGHT; }
+                else { topTemplateColor = bottomTemplateColor = COLOR_LIGHT; }
+                const topY = anchor.y - sep;
+                const bottomY = anchor.y + gap + sep;
+                drawStrand(ctx, anchor.x, topY, molW, topTemplateColor, thick);
+                drawStrand(ctx, anchor.x, bottomY, molW, bottomTemplateColor, thick);
+                if (p > 0.15) {
+                    const synLen = molW * Math.min(1, (p-0.15)/0.85);
+                    const newTopY = bottomY - gap;
+                    const newBottomY = topY + gap;
+                    if (dir === 1) {
+                        drawStrand(ctx, anchor.x, newTopY, synLen, COLOR_LIGHT, thick);
+                        drawStrand(ctx, anchor.x, newBottomY, synLen, COLOR_LIGHT, thick);
+                    } else {
+                        drawStrand(ctx, anchor.x + molW - synLen, newTopY, synLen, COLOR_LIGHT, thick);
+                        drawStrand(ctx, anchor.x + molW - synLen, newBottomY, synLen, COLOR_LIGHT, thick);
+                    }
+                }
+                ctx.fillText('模板链', anchor.x + molW*0.2, topY - 6);
+                ctx.fillText('模板链', anchor.x + molW*0.2, bottomY + thick + 6);
+            } else if (this.mode === 'conservative') {
+                const parentX = anchor.x - 40;
+                drawStrand(ctx, parentX, anchor.y, molW*0.7, type==='heavy'?COLOR_HEAVY:COLOR_LIGHT, thick);
+                drawStrand(ctx, parentX, anchor.y+gap, molW*0.7, type==='heavy'?COLOR_HEAVY:COLOR_LIGHT, thick);
+                const newX = anchor.x + molW*0.7 + 20;
+                const synLen = (molW*0.7) * p;
+                if (dir === 1) {
+                    drawStrand(ctx, newX, anchor.y, synLen, COLOR_LIGHT, thick);
+                    drawStrand(ctx, newX, anchor.y+gap, synLen, COLOR_LIGHT, thick);
+                } else {
+                    drawStrand(ctx, newX + molW*0.7 - synLen, anchor.y, synLen, COLOR_LIGHT, thick);
+                    drawStrand(ctx, newX + molW*0.7 - synLen, anchor.y+gap, synLen, COLOR_LIGHT, thick);
+                }
+                ctx.fillText('保留亲代', parentX + molW*0.35, anchor.y-10);
+                ctx.fillText('全新子代', newX + molW*0.35, anchor.y+gap+thick+14);
+            } else if (this.mode === 'dispersive') {
+                const sep = p * 18;
+                const topY = anchor.y - sep;
+                const bottomY = anchor.y + gap + sep;
+                const seg = 16, numSeg = Math.floor(molW/seg);
+                for (let i = 0; i < numSeg; i++) {
+                    const sx = anchor.x + i*seg;
+                    const isHeavy = Math.random() > p*0.65;
+                    const color = isHeavy ? COLOR_HEAVY : COLOR_LIGHT;
+                    drawStrand(ctx, sx, topY, seg, color, thick);
+                    drawStrand(ctx, sx, bottomY, seg, color, thick);
+                }
+                ctx.fillText('弥散混合', cx, topY-10);
+            }
+            ctx.fillStyle='#8c7b65';
+            ctx.font='10px "PingFang SC","Microsoft YaHei",sans-serif';
+            ctx.textAlign='center';
+            ctx.fillText(`进度 ${Math.round(p*100)}%`, cx, H-16);
+        }
+    }
+
+    function stopAllAnims() {
+        if(replicateAnim){ replicateAnim.stop(); replicateAnim=null; }
+        if(animationId){ clearTimeout(animationId); animationId=null; }
+        isAnimating=false;
+        stopFade();
+    }
+
+    function transitionToNextGen() {
+        currentGen++;
+        if(currentGen>parseInt(maxGenSlider.value)+2) currentGen=parseInt(maxGenSlider.value)+2;
+        genInput.value=currentGen; genBadge.textContent=genLabels(currentGen);
+        [dnaCard,tubeCard].forEach(c=>c.classList.add('switching'));
+        setTimeout(()=>[dnaCard,tubeCard].forEach(c=>c.classList.remove('switching')),250);
+        startFadeIn(500);
+        drawTube();
+    }
+
+    function startReplication() {
+        if(isAnimating||replicateAnim) return;
+        const molTypes = getAvailableMoleculeTypes();
+        if(molTypes.length === 0) return;
+        const durationPerType = animDurationMap[speedSelect.value] || 1200;
+        isAnimating=true;
+        animStatus.innerHTML='<span class="anim-indicator">● 复制中...</span>';
+        replicateAnim=new ReplicationAnim(currentMode, currentGen, durationPerType, molTypes, ()=>{
+            replicateAnim=null;
+            transitionToNextGen();
+            isAnimating=false;
+            animStatus.innerHTML='<span style="font-size:0.7rem;color:#8c7b65;">✓ 完成</span>';
+            setTimeout(()=>{ if(animStatus.innerHTML.includes('✓')) animStatus.innerHTML=''; },1500);
+        });
+        replicateAnim.start();
+    }
+
+    function setGenDirectly(newGen) {
+        if(isAnimating||replicateAnim) return;
+        newGen=Math.max(0, Math.min(parseInt(maxGenSlider.value)+2, newGen));
+        if(newGen===currentGen) return;
+        currentGen=newGen; genInput.value=currentGen; genBadge.textContent=genLabels(currentGen);
+        stopFade(); newStrandAlpha=1;
+        drawAll();
+        [dnaCard,tubeCard].forEach(c=>c.classList.add('switching'));
+        setTimeout(()=>[dnaCard,tubeCard].forEach(c=>c.classList.remove('switching')),250);
+    }
+
+    function resetAll() {
+        stopAllAnims();
+        currentGen=0; newStrandAlpha=1; genInput.value=0; genBadge.textContent=genLabels(0);
+        updateModeUI(); drawAll();
+        btnPlay.textContent='▶ 连续播放'; animStatus.innerHTML='';
+    }
+
+    function updateModeUI() {
+        modeButtons.forEach(b=>b.classList.toggle('active',b.dataset.mode===currentMode));
+        const map={semi:'半保留复制',conservative:'全保留复制',dispersive:'弥散复制'};
+        const dot={semi:'semi',conservative:'conservative',dispersive:'dispersive'};
+        modeIndicator.innerHTML=`<span class="mode-dot ${dot[currentMode]}"></span> 当前：<strong>${map[currentMode]}</strong>`;
+    }
+
+    function continuousPlay() {
+        if(isAnimating||replicateAnim){
+            stopAllAnims(); btnPlay.textContent='▶ 连续播放'; animStatus.innerHTML=''; return;
+        }
+        isAnimating=true; btnPlay.textContent='⏸ 停止'; animStatus.innerHTML='<span class="anim-indicator">● 连续播放中...</span>';
+        const maxGen=parseInt(maxGenSlider.value);
+        let gen = currentGen;
+        const durationPerType = animDurationMap[speedSelect.value] || 1200;
+
+        function next(){
+            if(!isAnimating) return;
+            if(gen>maxGen){ gen=0; setGenDirectly(gen); animationId=setTimeout(next,800); return; }
+            if(gen===currentGen){
+                const molTypes = getAvailableMoleculeTypes();
+                replicateAnim=new ReplicationAnim(currentMode, currentGen, durationPerType, molTypes, ()=>{
+                    replicateAnim=null;
+                    transitionToNextGen();
+                    gen=currentGen;
+                    if(isAnimating) animationId=setTimeout(next, 500);
+                });
+                replicateAnim.start();
+            }else{
+                setGenDirectly(gen);
+                animationId=setTimeout(next,600);
+            }
+        }
+        next();
+    }
+
+    modeButtons.forEach(btn=>btn.addEventListener('click',()=>{
+        stopAllAnims(); currentMode=btn.dataset.mode; currentGen=0; newStrandAlpha=1;
+        updateModeUI(); drawAll(); btnPlay.textContent='▶ 连续播放'; animStatus.innerHTML='';
+    }));
+    genInput.addEventListener('change',()=>{ let v=parseInt(genInput.value); if(isNaN(v)) v=0; setGenDirectly(v); });
+    btnDecGen.addEventListener('click',()=>setGenDirectly(currentGen-1));
+    btnIncGen.addEventListener('click',()=>setGenDirectly(currentGen+1));
+    btnReplicate.addEventListener('click', startReplication);
+    btnPlay.addEventListener('click', continuousPlay);
+    btnReset.addEventListener('click', resetAll);
+    maxGenSlider.addEventListener('input', ()=>{
+        if(isAnimating||replicateAnim) stopAllAnims();
+        if(currentGen>parseInt(maxGenSlider.value)) setGenDirectly(parseInt(maxGenSlider.value));
+    });
+    speedSelect.addEventListener('change',()=>{ if(isAnimating||replicateAnim) stopAllAnims(); });
+
+    document.addEventListener('keydown',e=>{
+        if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT'||e.target.tagName==='TEXTAREA') return;
+        if(e.key==='ArrowRight'){ e.preventDefault(); setGenDirectly(currentGen+1); }
+        else if(e.key==='ArrowLeft'){ e.preventDefault(); setGenDirectly(currentGen-1); }
+        else if(e.key===' '){ e.preventDefault(); startReplication(); }
+        else if(e.key==='r'||e.key==='R'){ resetAll(); }
+        else if(e.key==='1'){ stopAllAnims(); currentMode='semi'; currentGen=0; updateModeUI(); drawAll(); }
+        else if(e.key==='2'){ stopAllAnims(); currentMode='conservative'; currentGen=0; updateModeUI(); drawAll(); }
+        else if(e.key==='3'){ stopAllAnims(); currentMode='dispersive'; currentGen=0; updateModeUI(); drawAll(); }
+    });
+
+    window.addEventListener('resize',()=>{ clearTimeout(window._rt); window._rt=setTimeout(()=>{ resize(); if(!replicateAnim) drawAll(); },200); });
+    resize(); updateModeUI(); drawAll();
+    animStatus.innerHTML='<span style="font-size:0.7rem;color:#8c7b65;">💡 动画依次展示所有亲代类型 · 空格键触发</span>';
+})();
+</script>
+</body>
+</html>
